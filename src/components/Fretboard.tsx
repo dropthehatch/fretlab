@@ -1,5 +1,6 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { FRETS, stringNames } from '@/lib/theory'
+import type { FretWindow } from '@/lib/explorer'
 
 export interface BoardItem {
   s: number; f: number
@@ -8,17 +9,17 @@ export interface BoardItem {
   order?: number         // small step number beside the dot
   r?: number             // radius
   title?: string
-  badge?: boolean        // small marker: this note is also in the next chord of a progression
-  opacity?: number       // fade a dot (used for later chords in a progression)
+  badge?: boolean        // small marker beside the dot
+  opacity?: number       // fade a dot (the next chord in a progression)
 }
 
-const G = { PAD: 12, OPENW: 38, FW: 54, TOP: 14, GAP: 30, MARG: 16 }
+const G = { PAD: 12, OPENW: 38, FW: 54, TOP: 14, GAP: 30, MARG: 16, STRIP: 26 }
 
 export function boardGeom(nStrings: number, frets: number) {
   const nutX = G.PAD + G.OPENW, boardH = G.MARG * 2 + G.GAP * (nStrings - 1)
   return {
     nutX, boardH, frets, n: nStrings,
-    W: nutX + G.FW * frets + G.PAD, H: G.TOP + boardH + 30,
+    W: nutX + G.FW * frets + G.PAD, H: G.TOP + boardH + 10 + G.STRIP + 8,
     x: (f: number) => (f === 0 ? G.PAD + G.OPENW / 2 : nutX + (f - 0.5) * G.FW),
     y: (s: number) => G.TOP + G.MARG + (nStrings - 1 - s) * G.GAP,
   }
@@ -26,40 +27,79 @@ export function boardGeom(nStrings: number, frets: number) {
 
 const SINGLE = [3, 5, 7, 9, 15, 17, 19, 21]
 const DOUBLE = [12, 24]
-const LABELED = [3, 5, 7, 9, 12, 15, 17, 19, 21, 24]
+/** Window picked by a single click on a fret number. */
+const CLICK_SPAN = 5
 
-export function Fretboard({ tuning, items, band, frets = FRETS, focus, onPick, scrollTo, label }: {
+/**
+ * A guitar neck. It fits the width of its container on larger screens and scrolls sideways on phones.
+ * The fret numbers under the neck double as a window picker when `onWindow` is given:
+ * click a fret for a 5-fret window starting there, drag across numbers for any range, click the window's first fret again to clear.
+ */
+export function Fretboard({ tuning, items, frets = FRETS, focus, onPick, scrollTo, label, win, onWindow }: {
   tuning: number[]
   items: BoardItem[]
-  band?: { lo: number; hi: number } | null
   frets?: number
   focus?: string | null
   onPick?: (key: string) => void
   scrollTo?: { lo: number; hi: number } | null
   label: string
+  win?: FretWindow
+  onWindow?: (w: FretWindow) => void
 }) {
   const ref = useRef<HTMLDivElement>(null)
   const g = boardGeom(tuning.length, frets)
   const names = stringNames(tuning)
-  const T = G.TOP, bh = g.boardH
+  const T = G.TOP, bh = g.boardH, stripY = T + bh + 10
+  const [drag, setDrag] = useState<{ start: number; end: number; moved: boolean } | null>(null)
 
-  // Keep the interesting part of the neck centered when it changes.
+  // On narrow screens the neck scrolls: keep the interesting part centered when it changes.
   useEffect(() => {
     const el = ref.current
-    if (!el || !scrollTo) return
-    const cx = (g.x(scrollTo.lo) + g.x(scrollTo.hi)) / 2
+    if (!el || !scrollTo || el.scrollWidth <= el.clientWidth + 2) return
+    const scale = el.scrollWidth / g.W
+    const cx = ((g.x(scrollTo.lo) + g.x(scrollTo.hi)) / 2) * scale
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     el.scrollTo({ left: Math.max(0, cx - el.clientWidth / 2), behavior: reduce ? 'auto' : 'smooth' })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [scrollTo?.lo, scrollTo?.hi, frets, tuning.length])
 
+  // Dragging across the fret numbers.
+  useEffect(() => {
+    if (!drag || !onWindow) return
+    const move = (e: PointerEvent) => {
+      const el = (document.elementFromPoint(e.clientX, e.clientY) as Element | null)?.closest('[data-fret]')
+      const f = el ? Number(el.getAttribute('data-fret')) : NaN
+      if (!Number.isNaN(f) && f !== drag.end) setDrag({ ...drag, end: f, moved: true })
+    }
+    const up = () => {
+      const d = drag
+      setDrag(null)
+      if (d.moved) onWindow({ lo: Math.min(d.start, d.end), hi: Math.max(d.start, d.end) })
+      else if (win && win.lo === d.start) onWindow(null)
+      else onWindow({ lo: d.start, hi: Math.min(frets, d.start + CLICK_SPAN - 1) })
+    }
+    const cancel = () => setDrag(null)
+    document.addEventListener('pointermove', move)
+    document.addEventListener('pointerup', up)
+    document.addEventListener('pointercancel', cancel)
+    return () => {
+      document.removeEventListener('pointermove', move)
+      document.removeEventListener('pointerup', up)
+      document.removeEventListener('pointercancel', cancel)
+    }
+  }, [drag, onWindow, win, frets])
+
+  const shown: FretWindow = drag ? { lo: Math.min(drag.start, drag.end), hi: Math.max(drag.start, drag.end) } : win ?? null
+  const cellX = (f: number) => (f === 0 ? G.PAD + 2 : g.nutX + (f - 1) * G.FW + 2)
+  const cellW = (f: number) => (f === 0 ? G.OPENW - 8 : G.FW - 4)
+
   return (
     <div ref={ref} className="overflow-x-auto">
-      <svg width={g.W} height={g.H} viewBox={`0 0 ${g.W} ${g.H}`} role="img" aria-label={label} className="block">
+      <svg width="100%" viewBox={`0 0 ${g.W} ${g.H}`} role="img" aria-label={label} className="block min-w-[860px] select-none">
         <rect x={g.nutX} y={T} width={G.FW * g.frets} height={bh} fill="var(--board)" />
-        {band && (() => {
-          const x1 = band.lo === 0 ? G.PAD : g.nutX + Math.max(0, band.lo - 1) * G.FW, x2 = g.nutX + band.hi * G.FW
-          return <rect x={x1} y={T - 6} width={x2 - x1} height={bh + 12} rx={6} fill="var(--accent)" opacity={0.16} />
+        {shown && (() => {
+          const x1 = shown.lo === 0 ? G.PAD : g.nutX + Math.max(0, shown.lo - 1) * G.FW, x2 = g.nutX + shown.hi * G.FW
+          return <rect x={x1} y={T - 6} width={x2 - x1} height={bh + 12} rx={6} fill="var(--primary)" opacity={0.14} />
         })()}
         {SINGLE.filter(f => f <= g.frets).map(f => <circle key={'i' + f} cx={g.x(f)} cy={T + bh / 2} r={6} fill="var(--inlay)" />)}
         {DOUBLE.filter(f => f <= g.frets).map(f => (
@@ -79,13 +119,27 @@ export function Fretboard({ tuning, items, band, frets = FRETS, focus, onPick, s
             <text className="sname" x={G.PAD - 2} y={g.y(s)}>{names[s]}</text>
           </g>
         ))}
-        {Array.from({ length: g.frets + 1 }, (_, f) => f).filter(f => f === 0 || LABELED.includes(f)).map(f => (
-          <text key={'n' + f} className="fnum" x={g.x(f)} y={T + bh + 20}>{f}</text>
-        ))}
+
+        {/* Fret numbers: a window picker when onWindow is set, plain labels otherwise. */}
+        <g className={onWindow ? 'fstrip pick' : 'fstrip'}>
+          {Array.from({ length: g.frets + 1 }, (_, f) => f).map(f => {
+            const on = shown != null && f >= shown.lo && f <= shown.hi
+            return (
+              <g key={'c' + f} data-fret={f} className={on ? 'on' : undefined}
+                onPointerDown={onWindow ? e => { if (e.button > 0) return; e.preventDefault(); setDrag({ start: f, end: f, moved: false }) } : undefined}>
+                <rect x={cellX(f)} y={stripY} width={cellW(f)} height={G.STRIP} rx={4} />
+                <text x={cellX(f) + cellW(f) / 2} y={stripY + G.STRIP / 2 + 0.5}>{f}</text>
+                {onWindow && <title>{on && win?.lo === f ? 'Click to show the whole neck' : `Click: frets ${f}–${Math.min(g.frets, f + CLICK_SPAN - 1)} · drag for any range`}</title>}
+              </g>
+            )
+          })}
+        </g>
+
         {items.map(it => {
           const k = `${it.s}-${it.f}`, x = g.x(it.f), y = g.y(it.s)
           return (
-            <g key={k + it.cls} className={`dot ${it.cls}${focus === k ? ' focus' : ''}${onPick ? ' pick' : ''}`} style={it.opacity != null && it.opacity < 1 ? { opacity: it.opacity } : undefined} onClick={onPick ? () => onPick(k) : undefined}>
+            <g key={k + it.cls} className={`dot ${it.cls}${focus === k ? ' focus' : ''}${onPick ? ' pick' : ''}`}
+              style={it.opacity != null && it.opacity < 1 ? { opacity: it.opacity } : undefined} onClick={onPick ? () => onPick(k) : undefined}>
               <circle cx={x} cy={y} r={it.r ?? 12.5} />
               <text x={x} y={y}>{it.label}</text>
               {it.title && <title>{it.title}</title>}

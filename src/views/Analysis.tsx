@@ -167,9 +167,9 @@ export function Analysis({ onOpen }: { onOpen: (root: number, minor: boolean, po
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2.5 border-t px-4 py-3">
           {key && (
             <div className="flex flex-wrap gap-x-3.5 gap-y-1.5 text-[13px] text-muted-foreground">
-              <LegendDot color="var(--c-r)">{pn(key.root)} (key root)</LegendDot>
-              <LegendDot color="var(--c-3)">3rd</LegendDot>
-              <LegendDot color="var(--c-5)">5th</LegendDot>
+              <LegendDot color="var(--c-r)">R {pn(key.root)}</LegendDot>
+              <LegendDot color="var(--c-3)">{key.minor ? '♭3' : '3'} {pn(key.root + (key.minor ? 3 : 4))}</LegendDot>
+              <LegendDot color="var(--c-5)">5 {pn(key.root + 7)}</LegendDot>
               <LegendDot outline>Other notes in {keyName(key)}</LegendDot>
               <LegendDot dashed>Outside the key</LegendDot>
               <span>Bigger dot = played more</span>
@@ -212,7 +212,7 @@ export function Analysis({ onOpen }: { onOpen: (root: number, minor: boolean, po
                 <div className="flex flex-col gap-2.5 rounded-lg bg-primary/10 px-4 py-3">
                   <p className="m-0"><b>{posInfo.pct}%</b> of these notes sit in scale position {posInfo.best + 1}, frets {posInfo.positions[posInfo.best].lo}–{posInfo.positions[posInfo.best].hi}.</p>
                   <div className="flex flex-wrap gap-2">
-                    <Button onClick={() => onOpen(key.root, key.minor, posInfo.best)}>Practice position {posInfo.best + 1} in Explorer</Button>
+                    <Button onClick={() => onOpen(key.root, key.minor, posInfo.best)}>Practice position {posInfo.best + 1} in Scales</Button>
                     <Button variant="outline" className="bg-card" onClick={() => onOpen(key.root, key.minor, -1)}>Open {keyName(key)}</Button>
                   </div>
                 </div>

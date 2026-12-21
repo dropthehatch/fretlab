@@ -39,7 +39,8 @@ export function Panel({ title, description, action, children, className }: {
 
 /**
  * Single-choice ToggleGroup that never deselects.
- * `look="chips"` = separated pills (primary when on); `look="segmented"` = joined segments (inverted when on).
+ * `look="chips"` = separated pills; `look="segmented"` = joined segments. Both use the primary color when on,
+ * like every other selected state in the app (chord chips, fret window, bar grid).
  */
 export function Choice<T extends string | number>({ value, onChange, options, label, look = 'segmented', size = 'default', className, itemClassName }: {
   value: T
@@ -72,7 +73,7 @@ export function Choice<T extends string | number>({ value, onChange, options, la
             'group/choice bg-card tabular-nums',
             chips
               ? 'rounded-full data-[state=on]:border-primary data-[state=on]:bg-primary data-[state=on]:text-primary-foreground'
-              : 'data-[state=on]:bg-foreground data-[state=on]:text-background',
+              : 'data-[state=on]:border-primary data-[state=on]:bg-primary data-[state=on]:text-primary-foreground',
             itemClassName,
           )}
         >

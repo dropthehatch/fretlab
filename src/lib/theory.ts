@@ -56,6 +56,7 @@ export function chordSuffix(iv: number[]) {
   const map: Record<string, string> = {
     '4,7': '', '3,7': 'm', '3,6': 'dim', '4,8': 'aug', '4,7,11': 'maj7', '3,7,10': 'm7', '4,7,10': '7',
     '3,6,10': 'm7♭5', '3,6,9': 'dim7', '3,7,11': 'm(maj7)', '4,8,11': 'maj7♯5',
+    '2,7': 'sus2', '5,7': 'sus4', '5,7,10': '7sus4',
   }
   return map[iv.slice(1).join(',')] ?? '?'
 }
