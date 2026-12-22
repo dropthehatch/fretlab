@@ -1,4 +1,4 @@
-# Fretboard Lab
+# LearnCAGED
 
 A guitar learning tool built with React, TypeScript, Vite, Tailwind CSS and [shadcn/ui](https://ui.shadcn.com).
 

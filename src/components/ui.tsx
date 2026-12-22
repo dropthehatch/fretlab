@@ -1,4 +1,4 @@
-// Fretboard Lab's app-level building blocks, composed from shadcn/ui primitives in ./ui/.
+// LearnCAGED's app-level building blocks, composed from shadcn/ui primitives in ./ui/.
 import type { ReactNode } from 'react'
 import { cn } from '@/lib/utils'
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'

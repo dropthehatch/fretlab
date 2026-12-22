@@ -5,7 +5,7 @@
 @custom-variant dark (&:is(.dark *));
 
 /*
- * shadcn/ui semantic tokens, plus Fretboard Lab's own music tokens:
+ * shadcn/ui semantic tokens, plus LearnCAGED's own music tokens:
  *   --c-r / --c-3 / --c-5 / --c-7  chord-tone colors (root, 3rd, 5th, 7th)
  *   --board / --fret / --string / --nut / --inlay  the neck drawing
  *   --tone / --tone-ink  non-chord scale notes

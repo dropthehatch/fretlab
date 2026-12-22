@@ -76,7 +76,7 @@ export default function App() {
           className="mx-auto max-w-[1200px] gap-[18px] pt-5 pr-[max(16px,env(safe-area-inset-right))] pb-14 pl-[max(16px,env(safe-area-inset-left))]">
           <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
             <div className="flex min-w-0 flex-col gap-1">
-              <h1 className="m-0 font-display text-4xl leading-none font-extrabold tracking-[.01em] uppercase md:text-[44px]">Fretboard Lab</h1>
+              <h1 className="m-0 font-display text-4xl leading-none font-extrabold tracking-[.01em] uppercase md:text-[44px]">LearnCAGED</h1>
               <p className="m-0 max-w-[60ch] text-muted-foreground">{TAGLINE[view]}</p>
             </div>
             <div className="flex w-full items-center gap-2 sm:w-auto">
